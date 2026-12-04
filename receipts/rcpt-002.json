@@ -1,0 +1,14 @@
+{
+  "receipt_id": "rcpt-002",
+  "merchant": "Metro Rail Transit",
+  "date": "2026-11-30",
+  "amount_cents": 1850,
+  "currency": "USD",
+  "category": "Travel",
+  "line_items": [
+    {
+      "description": "Airport express round-trip",
+      "amount_cents": 1850
+    }
+  ]
+}

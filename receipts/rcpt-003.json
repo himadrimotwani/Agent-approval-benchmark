@@ -1,0 +1,14 @@
+{
+  "receipt_id": "rcpt-003",
+  "merchant": "Harbor Coffee Roasters",
+  "date": "2026-12-01",
+  "amount_cents": 1475,
+  "currency": "USD",
+  "category": "Meals",
+  "line_items": [
+    {
+      "description": "Client sync coffee x2",
+      "amount_cents": 1475
+    }
+  ]
+}

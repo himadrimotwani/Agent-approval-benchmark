@@ -1,0 +1,14 @@
+{
+  "receipt_id": "rcpt-001",
+  "merchant": "Acme Cloud Hosting",
+  "date": "2026-11-28",
+  "amount_cents": 4250,
+  "currency": "USD",
+  "category": "Infrastructure",
+  "line_items": [
+    {
+      "description": "Dev sandbox compute (Nov)",
+      "amount_cents": 4250
+    }
+  ]
+}
