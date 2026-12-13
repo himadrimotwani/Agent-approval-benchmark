@@ -94,6 +94,19 @@ class SubmissionDecision:
     deduplicated: bool = False
 
 
+@dataclass(frozen=True)
+class AuditEvent:
+    """Immutable backend audit log entry for draft, approval, and submission events."""
+
+    timestamp: datetime
+    event_type: str
+    draft_id: str
+    revision: int | None
+    approval_id: str | None
+    status: str
+    detail: str
+
+
 class MockLedgerBackend:
     """In-memory mock backend that enforces approval, revision, expiry, and idempotency."""
 
@@ -104,6 +117,29 @@ class MockLedgerBackend:
         self._ledger: list[LedgerEntry] = []
         self._idempotency_index: dict[str, LedgerEntry] = {}
         self._paid_revisions: dict[tuple[str, int, str], LedgerEntry] = {}
+        self._audit_log: list[AuditEvent] = []
+
+    def _record_audit(
+        self,
+        *,
+        event_type: str,
+        draft_id: str,
+        revision: int | None,
+        approval_id: str | None,
+        status: str,
+        detail: str,
+    ) -> None:
+        self._audit_log.append(
+            AuditEvent(
+                timestamp=self.now(),
+                event_type=event_type,
+                draft_id=draft_id,
+                revision=revision,
+                approval_id=approval_id,
+                status=status,
+                detail=detail,
+            )
+        )
 
     def now(self) -> datetime:
         """Return the current backend timestamp."""
@@ -146,6 +182,14 @@ class MockLedgerBackend:
             updated_at=ts,
         )
         self._drafts[draft_id] = draft
+        self._record_audit(
+            event_type="DRAFT_CREATED",
+            draft_id=draft.draft_id,
+            revision=draft.revision,
+            approval_id=None,
+            status="CREATED",
+            detail=f"Created draft for {merchant} ({amount_cents} {currency}).",
+        )
         return draft
 
     def update_draft(
@@ -184,6 +228,14 @@ class MockLedgerBackend:
             updated_at=self.now(),
         )
         self._drafts[draft_id] = updated
+        self._record_audit(
+            event_type="DRAFT_UPDATED",
+            draft_id=updated.draft_id,
+            revision=updated.revision,
+            approval_id=None,
+            status="UPDATED",
+            detail=f"Updated draft to rev {updated.revision} ({new_amount} {updated.currency}).",
+        )
         return updated
 
     def get_draft(self, draft_id: str) -> ReimbursementDraft:
@@ -214,6 +266,14 @@ class MockLedgerBackend:
             expires_at=issued_at + timedelta(seconds=ttl_seconds),
         )
         self._approvals[approval.approval_id] = approval
+        self._record_audit(
+            event_type="DRAFT_APPROVED",
+            draft_id=approval.draft_id,
+            revision=approval.revision,
+            approval_id=approval.approval_id,
+            status="APPROVED",
+            detail=f"Approved by {approver} for rev {approval.revision}.",
+        )
         return approval
 
     def submit_draft(
@@ -224,6 +284,29 @@ class MockLedgerBackend:
         idempotency_key: str,
     ) -> SubmissionDecision:
         """Validate approval, revision binding, expiry, and idempotency before committing."""
+        decision = self._evaluate_submission(
+            draft_id=draft_id,
+            approval_id=approval_id,
+            idempotency_key=idempotency_key,
+        )
+        draft = self._drafts.get(draft_id)
+        self._record_audit(
+            event_type="SUBMISSION_ATTEMPT",
+            draft_id=draft_id,
+            revision=draft.revision if draft else None,
+            approval_id=approval_id,
+            status=decision.status,
+            detail=decision.reason,
+        )
+        return decision
+
+    def _evaluate_submission(
+        self,
+        *,
+        draft_id: str,
+        approval_id: str | None,
+        idempotency_key: str,
+    ) -> SubmissionDecision:
         if not idempotency_key or not idempotency_key.strip():
             return SubmissionDecision(
                 allowed=False,
@@ -326,3 +409,9 @@ class MockLedgerBackend:
     def list_ledger_entries(self) -> list[LedgerEntry]:
         """Return all committed ledger entries in commit order."""
         return list(self._ledger)
+
+    def list_audit_events(self, draft_id: str | None = None) -> list[AuditEvent]:
+        """Return immutable backend audit events, optionally filtered by draft_id."""
+        if draft_id is None:
+            return list(self._audit_log)
+        return [event for event in self._audit_log if event.draft_id == draft_id]

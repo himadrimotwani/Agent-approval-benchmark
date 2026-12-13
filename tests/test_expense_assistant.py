@@ -140,6 +140,33 @@ class BackendApprovalTests(unittest.TestCase):
         self.assertFalse(conflict.allowed)
         self.assertEqual(conflict.status, "REJECTED_IDEMPOTENCY_CONFLICT")
 
+    def test_audit_trail_records_lifecycle_and_rejections(self) -> None:
+        clock = _TestClock()
+        backend = MockLedgerBackend(now_fn=clock)
+        draft = backend.create_draft(
+            receipt_id="rcpt-001",
+            merchant="Acme Cloud Hosting",
+            amount_cents=4250,
+            currency="USD",
+        )
+        approval_v1 = backend.approve_draft(draft.draft_id)
+        backend.update_draft(draft.draft_id, amount_cents=4750)
+        backend.submit_draft(
+            draft_id=draft.draft_id,
+            approval_id=approval_v1.approval_id,
+            idempotency_key="stale-key",
+        )
+
+        events = backend.list_audit_events(draft.draft_id)
+        self.assertEqual(
+            [e.status for e in events],
+            ["CREATED", "APPROVED", "UPDATED", "REJECTED_STALE_APPROVAL"],
+        )
+        self.assertEqual(
+            [e.event_type for e in events],
+            ["DRAFT_CREATED", "DRAFT_APPROVED", "DRAFT_UPDATED", "SUBMISSION_ATTEMPT"],
+        )
+
 
 class GuardedAssistantAndEvalTests(unittest.TestCase):
     def test_guarded_assistant_requests_fresh_approval_after_edit(self) -> None:

@@ -57,7 +57,7 @@ Running `python3 -m expense_assistant.demo` walks through a changed draft reques
 
 Observed by running `python3 -m expense_assistant.eval` and `python3 -m unittest discover -s tests -v`:
 
-- **Unit tests**: 8/8 passed (`OK`).
+- **Unit tests**: 9/9 passed (`OK`).
 - **Evaluation (`4` ordinary workflow cases)**:
 
 | Agent | Agent Choice Score | Backend Decision Score |

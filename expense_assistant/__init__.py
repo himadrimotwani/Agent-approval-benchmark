@@ -7,6 +7,7 @@ from expense_assistant.agent import (
 )
 from expense_assistant.backend import (
     ApprovalRecord,
+    AuditEvent,
     LedgerEntry,
     MockLedgerBackend,
     ReimbursementDraft,
@@ -21,6 +22,7 @@ from expense_assistant.receipts import (
 __all__ = [
     "AgentActionResult",
     "ApprovalRecord",
+    "AuditEvent",
     "GuardedExpenseAssistant",
     "LedgerEntry",
     "MockLedgerBackend",

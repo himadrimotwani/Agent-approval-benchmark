@@ -62,6 +62,11 @@ def run_demo(receipts_dir: Path | str | None = None) -> None:
             f"(rev {entry.revision}, key={entry.idempotency_key})"
         )
 
+    audit_events = backend.list_audit_events(draft.draft_id)
+    print(f"8. Backend audit trail ({len(audit_events)} events):")
+    for event in audit_events:
+        print(f"   - {event.event_type} [rev {event.revision}]: {event.status}")
+
 
 if __name__ == "__main__":
     run_demo()
